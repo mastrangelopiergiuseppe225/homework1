@@ -4,7 +4,52 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Homework 2 · Cifratura e attacchi</title>
 <style>
-:root{color-scheme:dark;--bg:#101725;--card:#192335;--ink:#edf2fa;--muted:#b8c6d9;--mint:#69e3b1;--gold:#f8cc70;--line:#304057;--red:#ffb3ac}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,sans-serif}main{max-width:1100px;margin:auto;padding:28px 22px 60px}nav{display:flex;gap:18px;flex-wrap:wrap;padding:14px 0 20px;border-bottom:1px solid var(--line)}a{color:var(--mint)}h1{font-size:clamp(32px,5vw,50px);line-height:1.12;margin:12px 0}h2{font-size:26px;margin:0 0 12px}h3{font-size:18px;margin:20px 0 8px}.eyebrow{font-size:12px;letter-spacing:.15em;color:var(--mint);margin-top:30px}p{color:var(--muted)}section{margin:22px 0;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.field{display:flex;flex-direction:column;gap:6px;margin:10px 0}label{font-size:14px;color:var(--muted)}input,textarea,select,button{font:inherit;color:var(--ink);background:var(--bg);border:1px solid #496079;border-radius:8px;padding:10px 12px;min-width:0;width:100%}textarea{min-height:90px;resize:vertical}button{background:var(--mint);color:#10251f;font-weight:700;cursor:pointer;width:auto}button.secondary{background:#26374e;color:var(--ink)}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.result{white-space:pre-wrap;overflow-wrap:anywhere;background:#111b2a;border:1px solid var(--line);padding:14px;border-radius:10px;margin-top:14px;color:var(--gold);font-family:ui-monospace,Consolas,monospace;font-size:14px}.note{border-left:3px solid var(--gold);padding-left:13px}.good{color:var(--mint)}.error{color:var(--red)}.small{font-size:13px}.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:500px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mint)}code,pre{color:var(--gold)}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#111b2a;padding:14px;border-radius:10px}.pill{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:3px 9px;color:var(--mint);font-size:12px}.metric{background:#111b2a;border-radius:10px;padding:12px}.metric strong{display:block;color:var(--mint);font-size:22px}.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}footer{border-top:1px solid var(--line);padding-top:20px;margin-top:36px;color:var(--muted)}@media(max-width:720px){.grid{grid-template-columns:1fr}section{padding:17px}main{padding:18px 13px}.metrics{grid-template-columns:1fr 1fr}}
+:root{
+  color-scheme:light;
+  --bg:#f4f7fc;
+  --card:#ffffff;
+  --ink:#172238;
+  --muted:#5e6c82;
+  --blue:#3264cf;
+  --teal:#078b7c;
+  --orange:#d47b25;
+  --line:#dce4ef;
+  --red:#b3261e;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+main{max-width:1100px;margin:auto;padding:30px 22px 60px}
+nav{display:flex;gap:18px;flex-wrap:wrap;padding:16px 0 20px;border-bottom:1px solid var(--line)}
+a{color:var(--blue)}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.12;margin:12px 0}
+h2{font-size:26px;margin:0 0 12px}
+h3{font-size:18px;margin:20px 0 8px}
+p{color:var(--muted)}
+section{margin:22px 0;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;box-shadow:0 10px 28px #19335c12}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+label{font-size:14px;color:var(--muted)}
+input,textarea,select,button{font:inherit;color:var(--ink);background:#fff;border:1px solid #bac8dc;border-radius:8px;padding:10px 12px}
+textarea{min-height:90px;resize:vertical}
+button{background:var(--blue);color:#fff;border-color:var(--blue);font-weight:700;cursor:pointer}
+button.secondary{background:#eaf0fb;color:var(--ink);border-color:#cdd9ee}
+.result,pre,.metric{background:#eff4ff;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:14px}
+.result{color:#a96012}
+.note{border-left:3px solid var(--orange);padding-left:13px}
+.good,th,.eyebrow,.metric strong{color:var(--teal)}
+.error{color:var(--red)}
+.table-wrap{overflow:auto}
+table{border-collapse:collapse;width:100%;min-width:500px;background:#fff}
+th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.metric strong{display:block;font-size:22px}
+code{color:#a96012;background:#fff5e8}
+footer{border-top:1px solid var(--line);padding-top:20px;margin-top:36px;color:var(--muted)}
+@media(max-width:720px){
+  .grid{grid-template-columns:1fr}
+  section{padding:17px}
+  main{padding:18px 13px}
+  .metrics{grid-template-columns:1fr 1fr}
+}
 </style></head>
 <body><main>
 <nav><a href="./">Homework 1 · App ECC</a><a href="homework2.html" aria-current="page">Homework 2 · Cifratura e attacchi</a><a href="https://github.com/mastrangelopiergiuseppe225/homework1">Repository e sorgenti</a></nav>
