@@ -53,7 +53,7 @@ footer{border-top:1px solid var(--line);padding-top:20px;margin-top:36px;color:v
 </style></head>
 <body><main>
 <nav><a href="./">Homework 1 · App ECC</a><a href="homework2.html" aria-current="page">Homework 2 · Cifratura e attacchi</a><a href="https://github.com/mastrangelopiergiuseppe225/homework1">Repository e sorgenti</a></nav>
-<p class="eyebrow">HOMEWORK 02 / LABORATORIO OFFLINE</p><h1>Cifratura, decifratura<br>e attacchi crittografici.</h1><p>Un laboratorio interattivo per confrontare il cifrario di Cesare con un esperimento ElGamal su secp256k1, analizzare le frequenze e vedere perché una chiave privata con spazio ristretto è vulnerabile alla ricerca esaustiva.</p>
+<h1>Cifratura, decifratura<br>e attacchi crittografici.</h1>
 <section id="ecc"><h2>1. Cifratura e decifratura ECC</h2><p>Questo esempio implementa un <strong>ElGamal didattico su curve ellittiche</strong> usando i parametri standard di secp256k1. Per poter decifrare il messaggio senza una libreria esterna, ogni carattere ASCII è codificato come il punto <code>M = mG</code>, dove <code>m</code> è il codice del carattere. È una codifica piccola e inefficiente, non uno schema per proteggere messaggi reali.</p>
 <div class="grid"><div><div class="field"><label for="eccPriv">Chiave privata d (intervallo didattico 1–5000)</label><input id="eccPriv" type="number" min="1" max="5000" value="1234"></div><div class="field"><label for="eccMsg">Messaggio (caratteri ASCII stampabili; massimo 40)</label><textarea id="eccMsg" maxlength="40">HELLO ECC!</textarea></div><div class="actions"><button id="eccEncrypt">Cifra il messaggio</button><button id="eccClear" class="secondary">Pulisci</button></div></div><div><h3>Passaggi e risultato</h3><p class="small">Chiave pubblica: <code>Q = dG</code>. Per ogni carattere si sceglie un casuale effimero <code>r</code>, poi <code>C₁ = rG</code> e <code>C₂ = M + rQ</code>. Si decifra calcolando <code>M = C₂ − dC₁</code>.</p><div id="eccOut" class="result" aria-live="polite">Inserisci un messaggio e premi “Cifra il messaggio”.</div></div></div>
 <p class="note"><strong>Importante:</strong> la cifratura a punti non è la stessa cosa di calcolare soltanto <code>Q = dG</code>. La codifica carattere→punto è volutamente semplice e rivelatrice; non usare questo programma per segreti reali. La chiave privata è limitata a 5000 esclusivamente per rendere l'attacco successivo dimostrabile.</p></section>
@@ -68,7 +68,7 @@ Cifratura del carattere m:
 Decifratura:
   M = C₂ − dC₁
   cerca m ∈ [0,127] tale che M = mG</pre><p>La correttezza segue da <code>C₂ − dC₁ = M + r(dG) − d(rG) = M</code>. In un sistema reale non si codificano i caratteri in questo modo: si usa un protocollo ben analizzato, normalmente una costruzione ibrida con derivazione di chiave e cifratura autenticata.</p></section>
-<footer>Homework di crittografia · file HTML autonomo, senza librerie esterne. <a href="homework2(1).html">Apri la relazione precedente sul wallet Ethereum</a>. Non inserire chiavi, seed o dati sensibili reali.</footer>
+
 </main>
 <script>
 'use strict';
