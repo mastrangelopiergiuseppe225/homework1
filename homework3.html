@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Homework 2 · Cifratura e attacchi</title>
+<title>Homework 3 · Cifratura e attacchi</title>
 <style>
 :root{
   color-scheme:light;
@@ -52,7 +52,7 @@ footer{border-top:1px solid var(--line);padding-top:20px;margin-top:36px;color:v
 }
 </style></head>
 <body><main>
-<nav><a href="./">Homework 1 · App ECC</a><a href="homework2.html" aria-current="page">Homework 2 · Cifratura e attacchi</a><a href="https://github.com/mastrangelopiergiuseppe225/homework1">Repository e sorgenti</a></nav>
+<nav><a href="./">Homework 1 · App ECC</a><a href="homework2.html">Homework 2 · Wallet Ethereum</a><a href="homework3.html" aria-current="page">Homework 3 · Cifratura e attacchi</a><a href="https://github.com/mastrangelopiergiuseppe225/homework1">Repository e sorgenti</a></nav>
 <h1>Cifratura, decifratura<br>e attacchi crittografici.</h1>
 <section id="ecc"><h2>1. Cifratura e decifratura ECC</h2><p>Questo esempio implementa un <strong>ElGamal didattico su curve ellittiche</strong> usando i parametri standard di secp256k1. Per poter decifrare il messaggio senza una libreria esterna, ogni carattere ASCII è codificato come il punto <code>M = mG</code>, dove <code>m</code> è il codice del carattere. È una codifica piccola e inefficiente, non uno schema per proteggere messaggi reali.</p>
 <div class="grid"><div><div class="field"><label for="eccPriv">Chiave privata d (intervallo didattico 1–5000)</label><input id="eccPriv" type="number" min="1" max="5000" value="1234"></div><div class="field"><label for="eccMsg">Messaggio (caratteri ASCII stampabili; massimo 40)</label><textarea id="eccMsg" maxlength="40">HELLO ECC!</textarea></div><div class="actions"><button id="eccEncrypt">Cifra il messaggio</button><button id="eccClear" class="secondary">Pulisci</button></div></div><div><h3>Passaggi e risultato</h3><p class="small">Chiave pubblica: <code>Q = dG</code>. Per ogni carattere si sceglie un casuale effimero <code>r</code>, poi <code>C₁ = rG</code> e <code>C₂ = M + rQ</code>. Si decifra calcolando <code>M = C₂ − dC₁</code>.</p><div id="eccOut" class="result" aria-live="polite">Inserisci un messaggio e premi “Cifra il messaggio”.</div></div></div>
