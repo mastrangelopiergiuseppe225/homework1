@@ -1,0 +1,791 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Poisson Process & Quadratic Regression</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f4f7fc;
+    --card: #fff;
+    --ink: #172238;
+    --muted: #5e6c82;
+    --blue: #3264cf;
+    --teal: #078b7c;
+    --orange: #d47b25;
+    --line: #dce4ef;
+    --soft: #eff4ff;
+    --soft-teal: #eaf8f4;
+    --shadow: 0 12px 32px #19335c14;
+  }
+  * { box-sizing: border-box; }
+  html, body { overflow-x: hidden; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.65 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  header {
+    padding: 56px 22px 44px;
+    background: linear-gradient(125deg, #162752 0%, #3264cf 62%, #078b7c 100%);
+    color: #fff;
+  }
+  header > div, main { max-width: 1120px; margin: auto; }
+  .tag {
+    font-size: .76rem; font-weight: 800; letter-spacing: .14em;
+    text-transform: uppercase; opacity: .86;
+  }
+  h1 {
+    font-size: clamp(2.1rem, 5vw, 3.7rem);
+    line-height: 1.04; letter-spacing: -.045em; margin: 8px 0 12px;
+  }
+  header p { max-width: 850px; font-size: 1.06rem; opacity: .92; margin: 0; }
+  main { padding: 28px 20px 64px; }
+  .card {
+    margin: 22px 0; padding: 24px; background: var(--card);
+    border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow);
+  }
+  h2 { font-size: 1.5rem; line-height: 1.2; margin: 0 0 10px; letter-spacing: -.02em; }
+  h3 { font-size: 1.06rem; margin: 18px 0 8px; }
+  p { margin: 8px 0; }
+  .lead { color: var(--muted); }
+  .muted { color: var(--muted); font-size: .9rem; }
+  .formula {
+    font: .95rem/1.7 ui-monospace, Consolas, "SFMono-Regular", monospace;
+    background: var(--soft); border-left: 4px solid var(--blue);
+    padding: 12px 15px; margin: 13px 0; border-radius: 0 10px 10px 0; overflow-x: auto;
+  }
+  .formula.teal { background: var(--soft-teal); border-left-color: var(--teal); }
+  .callout {
+    background: var(--soft-teal); border-left: 4px solid var(--teal);
+    padding: 12px 15px; border-radius: 0 10px 10px 0; margin: 13px 0;
+  }
+  .warning {
+    background: #fff5e8; border-left: 4px solid var(--orange);
+    padding: 12px 15px; border-radius: 0 10px 10px 0; margin: 13px 0;
+  }
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .grid2 > * { min-width: 0; }
+  .controls {
+    display: flex; gap: 14px; align-items: end; flex-wrap: wrap; margin: 14px 0 18px;
+  }
+  .control { min-width: 145px; flex: 1 1 145px; }
+  .control label {
+    display: block; font-size: .76rem; font-weight: 800; letter-spacing: .06em;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 5px;
+  }
+  input[type="range"] { width: 100%; accent-color: var(--blue); }
+  input[type="number"], select, textarea {
+    width: 100%; padding: 9px 10px; border: 1px solid #bac8dc; border-radius: 8px;
+    background: #fff; font: inherit;
+  }
+  textarea {
+    min-height: 190px; font: .9rem/1.5 ui-monospace, Consolas, monospace; resize: vertical;
+  }
+  button {
+    border: 0; border-radius: 9px; padding: 10px 16px; background: var(--blue);
+    color: #fff; font: inherit; font-weight: 750; cursor: pointer;
+  }
+  button.secondary { background: #e8eef9; color: var(--ink); }
+  button:hover { filter: brightness(.97); }
+  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+    outline: 3px solid #9db8ff; outline-offset: 2px;
+  }
+  .value { font-weight: 800; color: var(--blue); }
+  canvas {
+    width: 100%; height: 300px; display: block; background: #fcfdff;
+    border: 1px solid var(--line); border-radius: 10px;
+  }
+  .stats {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px; margin-top: 14px;
+  }
+  .stat {
+    border: 1px solid var(--line); border-radius: 11px; padding: 11px; background: #fbfcff;
+  }
+  .stat span {
+    display: block; color: var(--muted); font-size: .69rem; font-weight: 800;
+    letter-spacing: .06em; text-transform: uppercase;
+  }
+  .stat strong { font-size: 1.05rem; overflow-wrap: anywhere; }
+  .preset { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 12px; }
+  .preset button { padding: 7px 11px; font-size: .82rem; background: #eef3fc; color: var(--ink); }
+  .equation { font: .95rem/1.7 ui-monospace, Consolas, monospace; color: var(--ink); }
+  @media (max-width: 760px) {
+    .grid2 { grid-template-columns: 1fr; }
+    .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .card { padding: 18px; }
+    header { padding: 42px 18px 34px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div class="tag">Probability &amp; Statistics · Homework</div>
+    <h1>Poisson process<br>&amp; quadratic regression</h1>
+    <p>Simulate a Poisson process, compare interarrival and arrival-time distributions with their theoretical laws, then fit a parabola and see when R² behaves like the square of Pearson’s correlation—and when it does not.</p>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <h2>1. The Poisson process: definitions and theory</h2>
+    <p>A Poisson process with rate λ &gt; 0 is a counting process <var>N</var>(<var>t</var>) that counts events up to time <var>t</var>. It is characterised by three properties:</p>
+    <ul>
+      <li><strong>Independent increments:</strong> counts in disjoint time intervals are independent.</li>
+      <li><strong>Stationary increments:</strong> the distribution of the count depends only on the length of the interval.</li>
+      <li><strong>Poisson counts:</strong> for <var>s</var> &lt; <var>t</var>, <var>N</var>(<var>t</var>) − <var>N</var>(<var>s</var>) ∼ Poisson(λ(<var>t</var> − <var>s</var>)).</li>
+    </ul>
+    <p>In particular, <var>N</var>(<var>t</var>) has mean and variance equal to λ<var>t</var>. The process has no simultaneous arrivals: the probability of two events at exactly the same time is zero.</p>
+
+    <h3>Interarrival times</h3>
+    <p>Let <var>X</var><sub>1</sub>, <var>X</var><sub>2</sub>, … be the times between consecutive arrivals. For the first interarrival time, no event occurs in [0, <var>t</var>] exactly when <var>N</var>(<var>t</var>) = 0:</p>
+    <div class="formula">P(X₁ &gt; t) = P(N(t) = 0) = e<sup>−λt</sup>, &nbsp; t ≥ 0</div>
+    <p>Therefore <var>X</var><sub>1</sub> has the exponential distribution with rate λ. By the independent and stationary increments, the same argument applies to every interval after an arrival, so</p>
+    <div class="formula teal">X₁, X₂, … are i.i.d. Exponential(λ)</div>
+    <p>Consequently, E[<var>X<sub>i</sub></var>] = 1/λ and Var(<var>X<sub>i</sub></var>) = 1/λ². The exponential law is memoryless: given that no event has occurred for <var>s</var> units, the residual wait has the same exponential law.</p>
+
+    <h3>Arrival times</h3>
+    <p>The time of the <var>k</var>-th arrival is the sum of the first <var>k</var> interarrival times:</p>
+    <div class="formula">S<sub>k</sub> = X₁ + … + X<sub>k</sub></div>
+    <p>Because the <var>X<sub>i</sub></var> are i.i.d. exponential, <var>S<sub>k</sub></var> has a Gamma distribution with shape <var>k</var> and rate λ, also called an Erlang distribution:</p>
+    <div class="formula">S<sub>k</sub> ∼ Gamma(k, λ), &nbsp; E[S<sub>k</sub>] = k/λ, &nbsp; Var(S<sub>k</sub>) = k/λ²</div>
+    <p>The result also follows from the counting process: <var>S<sub>k</sub></var> ≤ <var>t</var> exactly when at least <var>k</var> arrivals have occurred by time <var>t</var>:</p>
+    <div class="formula">P(S<sub>k</sub> ≤ t) = P(N(t) ≥ k) = 1 − Σ<sub>j=0</sub><sup>k−1</sup> e<sup>−λt</sup>(λt)<sup>j</sup>/j!</div>
+    <p>For integer <var>k</var>, differentiating this CDF gives the Gamma density</p>
+    <div class="formula">f<sub>S<sub>k</sub></sub>(t) = λ<sup>k</sup> t<sup>k−1</sup> e<sup>−λt</sup> / (k − 1)!, &nbsp; t ≥ 0</div>
+
+    <h3>Arrival times inside a fixed window</h3>
+    <p>There is a third, distinct statement. Conditional on <var>N</var>(<var>T</var>) = <var>n</var>, the <var>n</var> arrival times inside [0, <var>T</var>] are distributed like the order statistics of <var>n</var> independent uniform random variables on [0, <var>T</var>]. In particular, if we collect all arrivals from many independent processes and divide them by <var>T</var>, their empirical distribution should approach Uniform(0,1). This is not the same as saying that the <var>k</var>-th arrival time is uniform: <var>S<sub>k</sub></var> is Gamma, while the unordered set of arrivals in a fixed window is uniform.</p>
+
+    <div class="callout"><strong>What to compare in the simulation.</strong> We will compare three empirical distributions with three theoretical targets:
+      <br>• interarrival times vs Exponential(λ);
+      <br>• <var>S<sub>k</sub></var> across replications vs Gamma(k, λ);
+      <br>• arrival times inside [0, <var>T</var>], normalised by <var>T</var>, vs Uniform(0,1).
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>2. Simulation and empirical distributions</h2>
+    <p>Choose the rate, the time horizon, the number of replications, and the arrival index <var>k</var>. The simulation generates exponential interarrival times by inversion: if <var>U</var> is uniform on (0,1), then −ln(<var>U</var>)/λ is exponential with rate λ.</p>
+    <div class="controls">
+      <div class="control">
+        <label for="lambda">Rate λ <span class="value" id="lambdaOut">1.50</span></label>
+        <input id="lambda" type="range" min="0.30" max="5.00" step="0.10" value="1.50">
+      </div>
+      <div class="control">
+        <label for="horizon">Horizon T <span class="value" id="horizonOut">8</span></label>
+        <input id="horizon" type="range" min="2" max="20" step="1" value="8">
+      </div>
+      <div class="control">
+        <label for="paths">Replications <span class="value" id="pathsOut">300</span></label>
+        <input id="paths" type="range" min="50" max="800" step="50" value="300">
+      </div>
+      <div class="control">
+        <label for="k">Arrival index k <span class="value" id="kOut">3</span></label>
+        <input id="k" type="range" min="1" max="8" step="1" value="3">
+      </div>
+      <button id="runPoisson">Run simulation</button>
+    </div>
+    <div class="grid2">
+      <div>
+        <h3>Interarrival times</h3>
+        <canvas id="interarrivalPlot" height="300" aria-label="Histogram of interarrival times with exponential density"></canvas>
+      </div>
+      <div>
+        <h3>Time of the k-th arrival</h3>
+        <canvas id="arrivalPlot" height="300" aria-label="Histogram of k-th arrival times with gamma density"></canvas>
+      </div>
+    </div>
+    <h3>Arrivals inside the window</h3>
+    <canvas id="uniformPlot" height="260" aria-label="Empirical CDF of normalised arrival times and uniform CDF"></canvas>
+    <div class="stats" id="poissonStats"></div>
+    <p class="muted">The histogram overlays the theoretical density. The empirical CDF is compared with the uniform CDF; the KS statistic is the maximum vertical distance between the two curves.</p>
+  </section>
+
+  <section class="card">
+    <h2>3. Quadratic regression: the model</h2>
+    <p>The linear model predicts <var>y</var> with a straight line. The quadratic model adds a squared term:</p>
+    <div class="formula">y<sub>i</sub> = β₀ + β₁x<sub>i</sub> + β₂x<sub>i</sub>² + ε<sub>i</sub></div>
+    <p>We estimate the three coefficients by least squares, minimising the sum of squared residuals SSE = Σ(<var>y<sub>i</sub></var> − <var>ŷ<sub>i</sub></var>)². The coefficient of determination is</p>
+    <div class="formula">R² = 1 − SSE / SST, &nbsp; SST = Σ(y<sub>i</sub> − ȳ)²</div>
+    <p><var>R²</var> is the fraction of the total variability of <var>y</var> explained by the fitted model. Adding a quadratic term can only decrease SSE, so <var>R²</var> cannot decrease when moving from the linear to the quadratic model. This does not mean the quadratic model is always better: it has one more parameter and can fit noise. Adjusted <var>R²</var> penalises extra parameters.</p>
+
+    <h3>When is R² equal to the square of Pearson’s r?</h3>
+    <p>For <strong>simple linear regression</strong> with an intercept,</p>
+    <div class="formula teal">R² = r<sub>xy</sub>²</div>
+    <p>where <var>r<sub>xy</sub></var> is the Pearson correlation between <var>x</var> and <var>y</var>. For <strong>quadratic regression</strong>, this is not true in general. What is always true for any linear model with an intercept is</p>
+    <div class="formula">R² = corr(y, ŷ)²</div>
+    <p>i.e. the square of the correlation between the observed responses and the fitted values. But <var>ŷ</var> is generally not a linear function of <var>x</var>, so this is not the same as <var>r<sub>xy</sub>²</var>.</p>
+    <div class="grid2">
+      <div class="callout"><strong>Equality holds when the quadratic term vanishes.</strong> If β₂ = 0, the fitted curve is a straight line and the quadratic model reduces to the linear one. Then R² = r<sub>xy</sub>².</div>
+      <div class="callout"><strong>Equality can also occur for structural reasons.</strong> If <var>x</var> takes only two distinct values, then <var>x</var>² is collinear with 1 and <var>x</var>; the quadratic term adds no independent information and the model collapses to a line.</div>
+    </div>
+    <div class="warning"><strong>The U-shape warning.</strong> Take <var>x</var> = −3, −2, −1, 0, 1, 2, 3 and <var>y</var> = <var>x</var>². The Pearson correlation between <var>x</var> and <var>y</var> is 0, so the linear R² is 0. The quadratic fit is exact, so its R² is 1. A high R² does not mean a strong linear correlation: it means the model, including the squared term, explains the data.</div>
+    <p>Adding a quadratic term is useful when the scatterplot shows curvature. It is not a substitute for looking at residuals, checking the range of the data, or validating the model on new observations.</p>
+  </section>
+
+  <section class="card">
+    <h2>4. Quadratic regression calculator</h2>
+    <p class="lead">Enter paired numeric observations, one pair per line, separated by a comma, space, or tab. Header row is optional. The calculator fits both a line and a parabola and compares their R² values with <var>r<sub>xy</sub>²</var>.</p>
+    <textarea id="data">X,Y
+-4,16.4
+-3,9.1
+-2,4.2
+-1,1.1
+0,0.2
+1,0.9
+2,4.1
+3,9.0
+4,16.2</textarea>
+    <div class="preset">
+      <button data-preset="linear">Exactly linear</button>
+      <button data-preset="ushape">U-shape: r = 0, R² = 1</button>
+      <button data-preset="noisy">Noisy parabola</button>
+      <button data-preset="curved">Asymmetric curve</button>
+    </div>
+    <div class="controls">
+      <button id="fit">Fit linear and quadratic models</button>
+    </div>
+    <div id="fitError" class="warning" role="alert" hidden></div>
+    <div class="stats" id="fitStats"></div>
+    <div class="equation" id="fitEquations"></div>
+    <div class="callout" id="r2Message"></div>
+    <div class="grid2">
+      <div>
+        <h3>Scatterplot and fits</h3>
+        <canvas id="fitPlot" height="340" aria-label="Scatterplot with linear and quadratic fits"></canvas>
+        <p class="muted">Blue dashed: linear fit. Teal: quadratic fit.</p>
+      </div>
+      <div>
+        <h3>R² comparison</h3>
+        <canvas id="r2Plot" height="340" aria-label="Bar chart comparing r squared, linear R squared and quadratic R squared"></canvas>
+        <p class="muted">A quadratic model can have a large R² even when the linear correlation is near zero.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>5. Key takeaways</h2>
+    <ul>
+      <li><strong>Poisson process:</strong> interarrival times are i.i.d. exponential; the <var>k</var>-th arrival time is Gamma(k, λ); arrivals inside a fixed window are conditionally uniform order statistics.</li>
+      <li><strong>Simulation:</strong> the empirical histograms and CDFs should approach the theoretical curves as the number of replications grows.</li>
+      <li><strong>Quadratic regression:</strong> R² is the fraction of variability explained by the fitted model; adding a quadratic term can only increase R².</li>
+      <li><strong>R² vs r²:</strong> for simple linear regression R² = r<sub>xy</sub>². For quadratic regression, R² = corr(y, ŷ)², which is generally different from r<sub>xy</sub>². The two coincide when the quadratic coefficient is zero or the quadratic term is structurally redundant.</li>
+    </ul>
+  </section>
+</main>
+
+<script>
+(() => {
+
+'use strict';
+const $ = (id) => document.getElementById(id);
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+function fitCanvas(canvas) {
+  const rect = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  const width = Math.max(280, rect.width);
+  const height = parseFloat(getComputedStyle(canvas).height) || 300;
+  canvas.width = Math.round(width * dpr);
+  canvas.height = Math.round(height * dpr);
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, width, height };
+}
+
+function drawAxes(ctx, w, h, pad) {
+  ctx.clearRect(0, 0, w, h);
+  ctx.strokeStyle = '#dce4ef';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(pad.l, pad.t);
+  ctx.lineTo(pad.l, h - pad.b);
+  ctx.lineTo(w - pad.r, h - pad.b);
+  ctx.stroke();
+}
+
+function drawGrid(ctx, w, h, pad, yMin, yMax, ticks, yLabel) {
+  ctx.font = '11px system-ui, sans-serif';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  for (let i = 0; i <= ticks; i++) {
+    const value = yMin + (yMax - yMin) * i / ticks;
+    const y = pad.t + (1 - i / ticks) * (h - pad.t - pad.b);
+    ctx.strokeStyle = '#edf2f9';
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+    ctx.fillStyle = '#5e6c82';
+    ctx.fillText(value.toFixed(2), pad.l - 7, y);
+  }
+  ctx.save();
+  ctx.translate(13, (pad.t + h - pad.b) / 2);
+  ctx.rotate(-Math.PI / 2);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#5e6c82';
+  ctx.fillText(yLabel, 0, 0);
+  ctx.restore();
+}
+
+function drawXLabels(ctx, w, h, pad, labels) {
+  ctx.fillStyle = '#5e6c82';
+  ctx.font = '11px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  labels.forEach(({ x, text }) => ctx.fillText(text, x, h - pad.b + 8));
+}
+
+function ksP(d, n) {
+  const lambda = (Math.sqrt(n) + 0.12 + 0.11 / Math.sqrt(n)) * d;
+  let p = 0;
+  for (let j = 1; j <= 100; j++) {
+    p += 2 * Math.pow(-1, j - 1) * Math.exp(-2 * j * j * lambda * lambda);
+  }
+  return clamp(p, 0, 1);
+}
+
+function ksUniform(values) {
+  const x = values.slice().sort((a, b) => a - b);
+  const n = x.length;
+  let d = 0;
+  for (let i = 0; i < n; i++) {
+    d = Math.max(d, (i + 1) / n - x[i], x[i] - i / n);
+  }
+  return { d, p: ksP(d, n) };
+}
+
+function ksAgainstCdf(values, cdf) {
+  const x = values.slice().sort((a, b) => a - b);
+  const n = x.length;
+  let d = 0;
+  for (let i = 0; i < n; i++) {
+    const f = cdf(x[i]);
+    d = Math.max(d, (i + 1) / n - f, f - i / n);
+  }
+  return { d, p: ksP(d, n) };
+}
+
+function expPdf(t, lambda) {
+  return t < 0 ? 0 : lambda * Math.exp(-lambda * t);
+}
+
+function gammaPdf(t, k, lambda) {
+  if (t <= 0) return 0;
+  let factorial = 1;
+  for (let i = 2; i <= k - 1; i++) factorial *= i;
+  return Math.pow(lambda, k) * Math.pow(t, k - 1) * Math.exp(-lambda * t) / factorial;
+}
+
+function gammaCdf(t, k, lambda) {
+  if (t <= 0) return 0;
+  let term = Math.exp(-lambda * t);
+  let sum = term;
+  for (let j = 1; j <= k - 1; j++) {
+    term *= lambda * t / j;
+    sum += term;
+  }
+  return 1 - sum;
+}
+
+function histogram(values, xMax, bins = 40) {
+  const counts = new Array(bins).fill(0);
+  values.forEach((v) => {
+    if (v < 0 || v > xMax) return;
+    const idx = Math.min(bins - 1, Math.floor(v / xMax * bins));
+    counts[idx] += 1;
+  });
+  return { counts, binWidth: xMax / bins };
+}
+
+function drawHistogram(canvas, values, pdf, xMax, xLabel, color) {
+  const { ctx, width: w, height: h } = fitCanvas(canvas);
+  const pad = { l: 46, r: 14, t: 16, b: 34 };
+  const { counts, binWidth } = histogram(values, xMax, 40);
+  const density = counts.map((c) => c / (values.length * binWidth));
+  const yMax = Math.max(0.001, ...density, pdf(0.5 / 1));
+  const x = (v) => pad.l + v / xMax * (w - pad.l - pad.r);
+  const y = (v) => pad.t + (1 - v / yMax) * (h - pad.t - pad.b);
+
+  drawAxes(ctx, w, h, pad);
+  drawGrid(ctx, w, h, pad, 0, yMax, 4, 'density');
+
+  const barW = (w - pad.l - pad.r) / 40;
+  counts.forEach((c, i) => {
+    const d = c / (values.length * binWidth);
+    if (!d) return;
+    ctx.fillStyle = color;
+    ctx.fillRect(x(i * binWidth), y(d), Math.max(1, barW - 1), h - pad.b - y(d));
+  });
+
+  ctx.strokeStyle = '#c0392b';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let i = 0; i <= 240; i++) {
+    const t = xMax * i / 240;
+    const px = x(t);
+    const py = y(pdf(t));
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+
+  drawXLabels(ctx, w, h, pad, [
+    { x: x(0), text: '0' },
+    { x: x(xMax / 2), text: (xMax / 2).toFixed(1) },
+    { x: x(xMax), text: xMax.toFixed(1) }
+  ]);
+  ctx.fillStyle = '#5e6c82';
+  ctx.textAlign = 'center';
+  ctx.fillText(xLabel, (pad.l + w - pad.r) / 2, h - 14);
+}
+
+function drawUniformCdf(canvas, values) {
+  const { ctx, width: w, height: h } = fitCanvas(canvas);
+  const pad = { l: 46, r: 14, t: 16, b: 34 };
+  const sorted = values.slice().sort((a, b) => a - b);
+  const x = (v) => pad.l + v * (w - pad.l - pad.r);
+  const y = (v) => pad.t + (1 - v) * (h - pad.t - pad.b);
+
+  drawAxes(ctx, w, h, pad);
+  drawGrid(ctx, w, h, pad, 0, 1, 4, 'F(x)');
+  ctx.strokeStyle = '#c0392b';
+  ctx.setLineDash([5, 4]);
+  ctx.beginPath();
+  ctx.moveTo(x(0), y(0));
+  ctx.lineTo(x(1), y(1));
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.strokeStyle = '#3264cf';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(x(0), y(0));
+  sorted.forEach((v, i) => {
+    ctx.lineTo(x(v), y(i / sorted.length));
+    ctx.lineTo(x(v), y((i + 1) / sorted.length));
+  });
+  ctx.lineTo(x(1), y(1));
+  ctx.stroke();
+
+  drawXLabels(ctx, w, h, pad, [{ x: x(0), text: '0' }, { x: x(0.5), text: '0.5' }, { x: x(1), text: '1' }]);
+  ctx.fillStyle = '#5e6c82';
+  ctx.textAlign = 'center';
+  ctx.fillText('normalised arrival time  s/T', (pad.l + w - pad.r) / 2, h - 14);
+}
+
+function sampleExp(lambda) {
+  return -Math.log(1 - Math.random()) / lambda;
+}
+
+let poissonState = null;
+
+function runPoisson() {
+  const lambda = parseFloat($('lambda').value);
+  const T = parseFloat($('horizon').value);
+  const paths = parseInt($('paths').value, 10);
+  const k = parseInt($('k').value, 10);
+  $('lambdaOut').textContent = lambda.toFixed(2);
+  $('horizonOut').textContent = String(T);
+  $('pathsOut').textContent = String(paths);
+  $('kOut').textContent = String(k);
+
+  const interarrivals = [];
+  const kthArrivals = [];
+  const normalizedArrivals = [];
+  let totalCount = 0;
+
+  for (let p = 0; p < paths; p++) {
+    let sumForK = 0;
+    for (let i = 0; i < k; i++) {
+      const x = sampleExp(lambda);
+      interarrivals.push(x);
+      sumForK += x;
+    }
+    kthArrivals.push(sumForK);
+
+    let time = 0;
+    let count = 0;
+    while (true) {
+      const x = sampleExp(lambda);
+      if (time + x > T) break;
+      time += x;
+      count += 1;
+      normalizedArrivals.push(time / T);
+    }
+    totalCount += count;
+  }
+
+  const meanInter = interarrivals.reduce((a, b) => a + b, 0) / interarrivals.length;
+  const varInter = interarrivals.reduce((a, b) => a + (b - meanInter) ** 2, 0) / Math.max(1, interarrivals.length - 1);
+  const ksInter = ksAgainstCdf(interarrivals, (t) => 1 - Math.exp(-lambda * t));
+  const meanK = kthArrivals.reduce((a, b) => a + b, 0) / kthArrivals.length;
+  const varK = kthArrivals.reduce((a, b) => a + (b - meanK) ** 2, 0) / Math.max(1, kthArrivals.length - 1);
+  const ksK = ksAgainstCdf(kthArrivals, (t) => gammaCdf(t, k, lambda));
+  const ksUni = ksUniform(normalizedArrivals);
+
+  poissonState = { lambda, T, paths, k, interarrivals, kthArrivals, normalizedArrivals };
+  drawHistogram($('interarrivalPlot'), interarrivals, (t) => expPdf(t, lambda), Math.max(4 / lambda, 0.1), 'interarrival time', 'rgba(50,100,207,.72)');
+  drawHistogram($('arrivalPlot'), kthArrivals, (t) => gammaPdf(t, k, lambda), Math.max((k / lambda) + 4 * Math.sqrt(k) / lambda, 0.2), 'time of k-th arrival', 'rgba(7,139,124,.72)');
+  drawUniformCdf($('uniformPlot'), normalizedArrivals);
+
+  $('poissonStats').innerHTML = [
+    ['Mean interarrival', meanInter.toFixed(3) + ' / ' + (1 / lambda).toFixed(3)],
+    ['Variance interarrival', varInter.toFixed(3) + ' / ' + (1 / (lambda * lambda)).toFixed(3)],
+    ['KS interarrival p', ksInter.p.toFixed(3)],
+    ['Mean S_k', meanK.toFixed(3) + ' / ' + (k / lambda).toFixed(3)],
+    ['Variance S_k', varK.toFixed(3) + ' / ' + (k / (lambda * lambda)).toFixed(3)],
+    ['KS S_k p', ksK.p.toFixed(3)],
+    ['Mean N(T)', (totalCount / paths).toFixed(2) + ' / ' + (lambda * T).toFixed(2)],
+    ['KS uniform p', ksUni.p.toFixed(3)]
+  ].map(([label, value]) => '<div class="stat"><span>' + label + '</span><strong>' + value + '</strong></div>').join('');
+}
+
+window.runPoisson = runPoisson;
+window.fitCanvas = fitCanvas;
+window.drawAxes = drawAxes;
+window.drawGrid = drawGrid;
+window.drawXLabels = drawXLabels;
+
+})();
+</script>
+
+<script>
+(() => {
+
+'use strict';
+const $ = (id) => document.getElementById(id);
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+function parseData(text) {
+  const lines = text.trim().split(/\r?\n/).filter(Boolean);
+  let rows = lines.map((line) => line.trim().split(/[\s,;]+/).map(Number));
+  if (rows.length && (!rows[0].every(Number.isFinite) || rows[0].length !== 2)) rows = rows.slice(1);
+  rows = rows.filter((row) => row.length === 2 && row.every(Number.isFinite));
+  if (rows.length < 3) throw new Error('Enter at least three valid x,y pairs.');
+  return rows;
+}
+
+function mean(values) {
+  return values.reduce((a, b) => a + b, 0) / values.length;
+}
+
+function pearson(x, y) {
+  const mx = mean(x), my = mean(y);
+  let sxx = 0, syy = 0, sxy = 0;
+  for (let i = 0; i < x.length; i++) {
+    sxx += (x[i] - mx) ** 2;
+    syy += (y[i] - my) ** 2;
+    sxy += (x[i] - mx) * (y[i] - my);
+  }
+  if (sxx === 0 || syy === 0) return 0;
+  return sxy / Math.sqrt(sxx * syy);
+}
+
+function solve3(A, b) {
+  const M = A.map((row, i) => row.concat([b[i]]));
+  for (let col = 0; col < 3; col++) {
+    let pivot = col;
+    for (let r = col + 1; r < 3; r++) {
+      if (Math.abs(M[r][col]) > Math.abs(M[pivot][col])) pivot = r;
+    }
+    if (Math.abs(M[pivot][col]) < 1e-12) return null;
+    [M[col], M[pivot]] = [M[pivot], M[col]];
+    const div = M[col][col];
+    for (let c = col; c < 4; c++) M[col][c] /= div;
+    for (let r = 0; r < 3; r++) {
+      if (r === col) continue;
+      const factor = M[r][col];
+      for (let c = col; c < 4; c++) M[r][c] -= factor * M[col][c];
+    }
+  }
+  return [M[0][3], M[1][3], M[2][3]];
+}
+
+function fitLinear(x, y) {
+  const mx = mean(x), my = mean(y);
+  let sxx = 0, sxy = 0;
+  for (let i = 0; i < x.length; i++) {
+    sxx += (x[i] - mx) ** 2;
+    sxy += (x[i] - mx) * (y[i] - my);
+  }
+  const b1 = sxy / sxx;
+  const b0 = my - b1 * mx;
+  const pred = x.map((v) => b0 + b1 * v);
+  const sse = y.reduce((s, yi, i) => s + (yi - pred[i]) ** 2, 0);
+  const sst = y.reduce((s, yi) => s + (yi - my) ** 2, 0);
+  return { b0, b1, pred, sse, sst, r2: sst === 0 ? 0 : 1 - sse / sst };
+}
+
+function fitQuadratic(x, y) {
+  const X = x.map((v) => [1, v, v * v]);
+  const XtX = [[0,0,0],[0,0,0],[0,0,0]];
+  const Xty = [0,0,0];
+  for (let i = 0; i < x.length; i++) {
+    for (let r = 0; r < 3; r++) {
+      Xty[r] += X[i][r] * y[i];
+      for (let c = 0; c < 3; c++) XtX[r][c] += X[i][r] * X[i][c];
+    }
+  }
+  const beta = solve3(XtX, Xty);
+  if (!beta) return null;
+  const pred = x.map((v) => beta[0] + beta[1] * v + beta[2] * v * v);
+  const my = mean(y);
+  const sse = y.reduce((s, yi, i) => s + (yi - pred[i]) ** 2, 0);
+  const sst = y.reduce((s, yi) => s + (yi - my) ** 2, 0);
+  return { beta, pred, sse, sst, r2: sst === 0 ? 0 : 1 - sse / sst };
+}
+
+function fmt(x, d = 4) {
+  return Number.isFinite(x) ? x.toFixed(d) : 'n.d.';
+}
+
+function drawFitPlot(x, y, linear, quadratic) {
+  const canvas = $('fitPlot');
+  const { ctx, width: w, height: h } = fitCanvas(canvas);
+  const pad = { l: 50, r: 16, t: 18, b: 38 };
+  const xMin = Math.min(...x), xMax = Math.max(...x);
+  const yMin = Math.min(...y, ...linear.pred, ...quadratic.pred);
+  const yMax = Math.max(...y, ...linear.pred, ...quadratic.pred);
+  const dx = (xMax - xMin) || 1, dy = (yMax - yMin) || 1;
+  const x0 = xMin - dx * 0.08, x1 = xMax + dx * 0.08;
+  const y0 = yMin - dy * 0.1, y1 = yMax + dy * 0.1;
+  const X = (v) => pad.l + (v - x0) / (x1 - x0) * (w - pad.l - pad.r);
+  const Y = (v) => pad.t + (1 - (v - y0) / (y1 - y0)) * (h - pad.t - pad.b);
+
+  drawAxes(ctx, w, h, pad);
+  drawGrid(ctx, w, h, pad, y0, y1, 4, 'y');
+
+  ctx.strokeStyle = '#3264cf';
+  ctx.setLineDash([5, 4]);
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(X(x0), Y(linear.b0 + linear.b1 * x0));
+  ctx.lineTo(X(x1), Y(linear.b0 + linear.b1 * x1));
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.strokeStyle = '#078b7c';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let i = 0; i <= 200; i++) {
+    const xx = x0 + (x1 - x0) * i / 200;
+    const yy = quadratic.beta[0] + quadratic.beta[1] * xx + quadratic.beta[2] * xx * xx;
+    if (i === 0) ctx.moveTo(X(xx), Y(yy)); else ctx.lineTo(X(xx), Y(yy));
+  }
+  ctx.stroke();
+
+  ctx.fillStyle = '#3264cf';
+  x.forEach((xx, i) => {
+    ctx.beginPath();
+    ctx.arc(X(xx), Y(y[i]), 4, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  drawXLabels(ctx, w, h, pad, [{ x: X(x0), text: x0.toFixed(1) }, { x: X((x0 + x1) / 2), text: ((x0 + x1) / 2).toFixed(1) }, { x: X(x1), text: x1.toFixed(1) }]);
+  ctx.fillStyle = '#5e6c82';
+  ctx.textAlign = 'center';
+  ctx.fillText('x', (pad.l + w - pad.r) / 2, h - 14);
+}
+
+function drawR2Plot(r2xy, r2lin, r2quad) {
+  const canvas = $('r2Plot');
+  const { ctx, width: w, height: h } = fitCanvas(canvas);
+  const pad = { l: 46, r: 16, t: 22, b: 48 };
+  const values = [r2xy, r2lin, r2quad];
+  const labels = ['r²', 'Linear R²', 'Quadratic R²'];
+  const colors = ['#8e44ad', '#3264cf', '#078b7c'];
+  drawAxes(ctx, w, h, pad);
+  drawGrid(ctx, w, h, pad, 0, 1, 4, 'value');
+  const barW = (w - pad.l - pad.r) / 3 * 0.55;
+  values.forEach((v, i) => {
+    const cx = pad.l + (i + 0.5) * (w - pad.l - pad.r) / 3;
+    const y = pad.t + (1 - clamp(v, 0, 1)) * (h - pad.t - pad.b);
+    ctx.fillStyle = colors[i];
+    ctx.fillRect(cx - barW / 2, y, barW, h - pad.b - y);
+    ctx.fillStyle = '#172238';
+    ctx.font = '12px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(v.toFixed(3), cx, Math.max(pad.t + 12, y - 6));
+  });
+  ctx.fillStyle = '#5e6c82';
+  ctx.font = '11px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  labels.forEach((label, i) => {
+    const cx = pad.l + (i + 0.5) * (w - pad.l - pad.r) / 3;
+    ctx.fillText(label, cx, h - pad.b + 20);
+  });
+}
+
+function updateFit() {
+  const error = $('fitError');
+  error.hidden = true;
+  try {
+    const rows = parseData($('data').value);
+    const x = rows.map((r) => r[0]);
+    const y = rows.map((r) => r[1]);
+    const linear = fitLinear(x, y);
+    const quadratic = fitQuadratic(x, y);
+    if (!quadratic) throw new Error('The quadratic design matrix is singular: x takes too few distinct values.');
+
+    const r = pearson(x, y);
+    const corrFit = pearson(y, quadratic.pred);
+    const n = x.length;
+    const adj = n > 3 ? 1 - (1 - quadratic.r2) * (n - 1) / (n - 3) : NaN;
+
+    $('fitStats').innerHTML = [
+      ['Pairs', String(n)],
+      ['Pearson r(x,y)', fmt(r)],
+      ['r²', fmt(r * r)],
+      ['Linear R²', fmt(linear.r2)],
+      ['Quadratic R²', fmt(quadratic.r2)],
+      ['Adjusted quadratic R²', fmt(adj)],
+      ['Quadratic β₂', fmt(quadratic.beta[2])],
+      ['corr(y, ŷ)²', fmt(corrFit * corrFit)]
+    ].map(([label, value]) => '<div class="stat"><span>' + label + '</span><strong>' + value + '</strong></div>').join('');
+
+    $('fitEquations').innerHTML =
+      '<div class="formula">Linear: ŷ = ' + fmt(linear.b0) + ' + (' + fmt(linear.b1) + ')x<br>' +
+      'Quadratic: ŷ = ' + fmt(quadratic.beta[0]) + ' + (' + fmt(quadratic.beta[1]) + ')x + (' + fmt(quadratic.beta[2]) + ')x²</div>';
+
+    const close = Math.abs(quadratic.beta[2]) < 1e-6 || Math.abs(quadratic.r2 - r * r) < 1e-4;
+    $('r2Message').innerHTML = close
+      ? '<b>In this dataset, R² ≈ r².</b> The quadratic term is practically zero (or structurally redundant), so the parabola collapses to a line.'
+      : '<b>In this dataset, R² ≠ r².</b> The quadratic fit explains more variability than the linear correlation alone: R² is the square of the correlation between y and the fitted values, not between x and y.';
+
+    drawFitPlot(x, y, linear, quadratic);
+    drawR2Plot(r * r, linear.r2, quadratic.r2);
+  } catch (e) {
+    error.hidden = false;
+    error.textContent = e.message;
+  }
+}
+
+const presets = {
+  linear: 'X,Y\n-4,-7\n-3,-5\n-2,-3\n-1,-1\n0,1\n1,3\n2,5\n3,7\n4,9',
+  ushape: 'X,Y\n-3,9\n-2,4\n-1,1\n0,0\n1,1\n2,4\n3,9',
+  noisy: 'X,Y\n-4,16.4\n-3,9.1\n-2,4.2\n-1,1.1\n0,0.2\n1,0.9\n2,4.1\n3,9.0\n4,16.2',
+  curved: 'X,Y\n-4,-2.0\n-3,-1.2\n-2,-0.4\n-1,0.3\n0,1.0\n1,2.1\n2,3.8\n3,6.4\n4,9.9'
+};
+
+function setupRegression() {
+  $('fit').addEventListener('click', updateFit);
+  document.querySelectorAll('.preset button').forEach((button) => {
+    button.addEventListener('click', () => {
+      $('data').value = presets[button.dataset.preset];
+      updateFit();
+    });
+  });
+  updateFit();
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  $('runPoisson').addEventListener('click', runPoisson);
+  runPoisson();
+  setupRegression();
+});
+
+})();
+</script>
+</body>
+</html>
